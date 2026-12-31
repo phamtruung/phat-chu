@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Phật Chú" />
+  <meta name="theme-color" content="#0c0f14" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <title>Phật Chú</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Floating Fixed Dark Top Bar -->
+  <header class="top-nav" role="banner">
+    <div class="top-nav-inner">
+      <!-- Combined Play / Stop button (left) -->
+      <button
+        type="button"
+        class="ctrl-toggle"
+        id="playStopBtn"
+        aria-label="Phát"
+        title="Phát / Dừng"
+      >
+        <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M8 5.5v13l10-6.5L8 5.5Z"/>
+        </svg>
+        <svg class="icon-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="6.5" y="6.5" width="11" height="11" rx="2"/>
+        </svg>
+      </button>
+
+      <!-- Single Dropdown Menu -->
+      <div class="menu-wrap" id="menuWrap">
+        <button
+          type="button"
+          class="menu-trigger"
+          id="menuTrigger"
+          aria-haspopup="listbox"
+          aria-expanded="false"
+        >
+          <span class="menu-trigger-label" id="menuTriggerLabel">Đang tải...</span>
+          <svg class="menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 9l6 6 6-6"/>
+          </svg>
+        </button>
+
+        <ul class="menu-dropdown" id="menuDropdown" role="listbox" aria-label="Chọn bài tụng chú" hidden></ul>
+      </div>
+
+      <!-- Repeat count (with live round progress when repeating) -->
+      <label class="repeat-control" title="Số lần lặp lại">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17 2l4 4-4 4"/>
+          <path d="M3 11v-1a4 4 0 0 1 4-4h14"/>
+          <path d="M7 22l-4-4 4-4"/>
+          <path d="M21 13v1a4 4 0 0 1-4 4H3"/>
+        </svg>
+        <span class="round-status" id="roundStatus" hidden>1/1</span>
+        <input
+          type="number"
+          id="repeatInput"
+          min="1"
+          max="999"
+          step="1"
+          value="1"
+          inputmode="numeric"
+          aria-label="Số lần lặp lại"
+        />
+      </label>
+    </div>
+
+    <!-- Subtle offline caching progress bar (auto-hidden when finished) -->
+    <div class="cache-progress" id="cacheProgress" hidden>
+      <div class="cache-progress-fill" id="cacheProgressFill"></div>
+    </div>
+  </header>
+
+  <!-- Minimal Bilingual Reading Card -->
+  <main class="app-shell">
+    <section class="card list-card" aria-label="Nội dung bài tụng chú">
+      <!-- Shown only when a chant has 2+ languages or a ghi_chu.txt note -->
+      <div class="sub-toolbar" id="subToolbar" hidden>
+        <div class="lang-switch" id="langSwitch" role="group" aria-label="Chọn ngôn ngữ đọc"></div>
+
+        <div class="sub-toolbar-right">
+          <div class="lang-switch" id="langSwitchRight" role="group" aria-label="Bản Diễn Nghĩa"></div>
+          <button
+            type="button"
+            class="note-toggle"
+            id="noteToggleBtn"
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-controls="noteModal"
+            title="Ghi chú bài kinh"
+            hidden
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <line x1="12" y1="10.5" x2="12" y2="16"/>
+              <circle cx="12" cy="7.5" r="0.6" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="lines-scroll" id="linesScroll">
+        <ol class="lines-list" id="linesList"></ol>
+        <p class="status-msg" id="statusMsg" hidden></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Shared Note Popup Modal -->
+  <div class="note-modal" id="noteModal" role="dialog" aria-modal="true" aria-labelledby="noteModalTitle" hidden>
+    <div class="note-modal-card">
+      <div class="note-modal-header">
+        <h2 class="note-modal-title" id="noteModalTitle">Ghi chú</h2>
+        <button type="button" class="note-modal-close" id="noteCloseBtn" aria-label="Đóng ghi chú" title="Đóng">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="note-modal-body" id="noteModalBody">
+        <p class="note-content" id="noteContent"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Single persistent Audio element for reliable iPhone Safari sequential playback -->
+  <audio id="chantAudio" preload="auto" playsinline webkit-playsinline></audio>
+
+  <script src="app.js"></script>
+</body>
+</html>
